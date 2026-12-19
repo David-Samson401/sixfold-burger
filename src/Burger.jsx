@@ -188,7 +188,7 @@ export default function Burger({ onReady, onFail }) {
       page.removeEventListener("pointerleave", leave); canvas.removeEventListener("webglcontextlost", lost);
       whole.opacity = boxed.opacity = "";
       scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); for (const k of ["map", "normalMap", "roughnessMap"]) o.material[k]?.dispose(); o.material.dispose(); } });
-      for (const o of [sparks, glow]) { scene.remove(o); o.geometry.dispose(); o.material.dispose(); } env.dispose(); pmrem.dispose(); draco.dispose(); renderer.dispose();
+      for (const o of [sparks, glow]) { scene.remove(o); o.geometry.dispose(); o.material.dispose(); } env.dispose(); pmrem.dispose(); draco.dispose(); renderer.dispose(); renderer.forceContextLoss();   // hand the graphics memory back at once
     };
   }, [onReady, onFail]);
 

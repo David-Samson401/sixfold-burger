@@ -28,6 +28,9 @@ main { position: relative; z-index: 2; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; border: 0; cursor: pointer; font: inherit; font-weight: 600; line-height: 1; text-decoration: none; color: #fff; background: var(--red); padding: 0 30px; border-radius: 4px; transition: background-color .2s, transform .2s; }
 .btn:hover { background: #c41c0f; }
 .btn:active { transform: scale(.98); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn.play { background: none; box-shadow: inset 0 0 0 1.5px var(--text); }
+.btn.play:hover { background: var(--text); color: var(--black); }
 
 .hero { position: relative; min-height: 100vh; min-height: 100svh; display: grid; align-items: center; padding: 96px var(--pad) 48px; touch-action: pan-y; }
 .hero-text { max-width: 50vw; position: relative; z-index: 1; }
@@ -150,3 +153,4 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
   .book form { grid-template-columns: 1fr 1fr; }
   .book label:first-child, .book form .btn { grid-column: 1 / -1; }
 }
+@media (max-width: 360px) { .actions .btn { padding: 0 18px; } }

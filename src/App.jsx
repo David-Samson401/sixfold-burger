@@ -1,8 +1,11 @@
-import { lazy, Suspense, useCallback, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Booking from "./Booking.jsx";
 import { CREDIT, HOURS_TEXT, LAYERS, MENU, WHATSAPP } from "./content.js";
 
-const Burger = lazy(() => import("./Burger.jsx"));
+// if the 3D code can't be downloaded, even on a second try, the page falls back to pictures instead of going blank
+const Missing = ({ onFail }) => { useEffect(() => { onFail(); }, [onFail]); return null; };
+const load = () => import("./Burger.jsx");
+const Burger = lazy(() => load().catch(() => new Promise((ok) => setTimeout(ok, 1500)).then(load)).catch(() => ({ default: Missing })));
 const query = window.matchMedia("(prefers-reduced-motion: reduce)");
 const watch = (cb) => { query.addEventListener("change", cb); return () => query.removeEventListener("change", cb); };
 
@@ -16,9 +19,19 @@ const showBox = (e) => {
 
 export default function App() {
   const reduced = useSyncExternalStore(watch, () => query.matches);
-  const [failed, setFailed] = useState(false), [ready, setReady] = useState(false);
-  const onReady = useCallback(() => setReady(true), []), onFail = useCallback(() => setFailed(true), []);
-  const still = reduced || failed;   // no 3D: each section shows a rendered picture instead
+  const [failed, setFailed] = useState(false), [ready, setReady] = useState(false), [asked, setAsked] = useState(false), [run, setRun] = useState(0);
+  const drops = useRef([]);
+  const onReady = useCallback(() => setReady(true), []);
+  // browsers sometimes drop the 3D, to save memory or after sleep: start it again, and only give up after three drops in a minute
+  const onFail = useCallback(() => {
+    setReady(false);
+    const now = Date.now(); drops.current = [...drops.current.filter((t) => now - t < 60000), now];
+    if (drops.current.length >= 3) { setFailed(true); return; }
+    const again = () => { if (document.hidden) document.addEventListener("visibilitychange", again, { once: true }); else setRun((n) => n + 1); };
+    setTimeout(again, 600);
+  }, []);
+  const play = () => { drops.current = []; setReady(false); setFailed(false); setAsked(true); setRun((n) => n + 1); window.scrollTo({ top: 0, behavior: "instant" }); };
+  const still = failed || (reduced && !asked);   // no 3D: each section shows a rendered picture instead
 
   return (
     <div className={`site ${still ? "is-still" : "is-live"} ${ready && !still ? "is-ready" : ""}`}>
@@ -28,14 +41,17 @@ export default function App() {
         <nav aria-label="Main"><a href="#menu">Menu</a><a href="#hours">Hours</a><a href="#book">Book</a></nav>
       </header>
       <div className="light" aria-hidden="true" />
-      {!still && <Suspense fallback={null}><Burger onReady={onReady} onFail={onFail} /></Suspense>}
+      {!still && <Suspense fallback={null}><Burger key={run} onReady={onReady} onFail={onFail} /></Suspense>}
 
       <main>
         <section className="hero" id="top">
           <div className="hero-text">
             <h1>The six‑layer burger</h1>
             <p>Beef, cheddar, tomato and lettuce in a toasted milk bun.{!still && " Scroll to take it apart."}</p>
-            <a className="btn" href="#book">Book a table</a>
+            <div className="actions">
+              <a className="btn" href="#book">Book a table</a>
+              {still && <button className="btn play" type="button" onClick={play}>Play in 3D</button>}
+            </div>
           </div>
           <Still id="open" alt="A burger bursting open: sesame bun, lettuce, tomato, cheddar, beef and bottom bun floating one above the other" eager />
         </section>
