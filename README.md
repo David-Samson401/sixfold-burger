@@ -2,7 +2,7 @@
 
 A concept website for a burger restaurant, with a 3D burger that bursts open, comes apart layer by layer as you scroll, and ends up packed in a box with an iced coffee.
 
-**[See it live](https://david-samson401.github.io/sixfold-burger/)**
+**[See it live](https://sixfold-burger.vercel.app/)**
 
 ![The burger, split into its six layers](public/stills/open.webp)
 

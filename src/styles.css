@@ -105,7 +105,7 @@ main { position: relative; z-index: 2; }
 .result { margin-top: 44px; outline: none; }
 .result .big { font-size: clamp(1.6rem, 2.6vw, 2.4rem); font-weight: 500; line-height: 1.2; max-width: 22em; color: var(--text); margin-bottom: 12px; }
 .result .btn { margin-top: 30px; }
-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 40px; padding: 32px var(--pad); border-top: 1px solid var(--line); font-size: 1rem; }
+footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 40px; padding: 32px var(--pad); border-top: 1px solid var(--line); font-size: 1rem; }
 .credit { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
 .credit a { color: var(--text); font-weight: 600; padding: 10px 0; text-underline-offset: 4px; text-decoration-color: var(--hot); text-decoration-thickness: 2px; }
 .credit a:hover { color: var(--hot); }
