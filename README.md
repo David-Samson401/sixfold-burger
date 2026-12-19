@@ -2,6 +2,8 @@
 
 A concept website for a burger restaurant, with a 3D burger that bursts open, comes apart layer by layer as you scroll, and ends up packed in a box with an iced coffee.
 
+**[See it live](https://david-samson401.github.io/sixfold-burger/)**
+
 ![The burger, split into its six layers](public/stills/open.webp)
 
 Sixfold is not a real restaurant. The dishes, prices and hours are made up, and the booking form is a demo that doesn't send or save anything.
