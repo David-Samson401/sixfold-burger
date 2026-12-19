@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useState, useSyncExternalStore } from "react";
 import Booking from "./Booking.jsx";
-import { CREDIT, HOURS_TEXT, LAYERS, MENU } from "./content.js";
+import { CREDIT, HOURS_TEXT, LAYERS, MENU, WHATSAPP } from "./content.js";
 
 const Burger = lazy(() => import("./Burger.jsx"));
 const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -78,7 +78,7 @@ export default function App() {
             <dl>{HOURS_TEXT.map(([d, h]) => <div key={d}><dt>{d}</dt><dd>{h}</dd></div>)}</dl>
           </section>
           <Booking still={still} />
-          <footer><p>Sixfold is a concept website, not a real restaurant. The dishes, prices and hours are made up.</p><p>Designed and built by {CREDIT}</p></footer>
+          <footer><p>Sixfold is a concept website, not a real restaurant. The dishes, prices and hours are made up.</p><p className="credit">Designed and built by {CREDIT} <a href={WHATSAPP} target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a></p></footer>
         </div>
       </main>
     </div>

@@ -1,5 +1,6 @@
 // Everything you'd change for a real restaurant is in this file.
 export const CREDIT = "David Samson";
+export const WHATSAPP = `https://wa.me/254103893982?text=${encodeURIComponent("Hi David, I saw your burger website and I'd like one for my business.")}`;
 
 // bg is the colour of the light behind each layer
 export const LAYERS = [
