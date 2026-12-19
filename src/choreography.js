@@ -69,14 +69,14 @@ export function pose(i, p, offsets, f, u = 1) {
   const beside = alone({ x: dir * f.side.x * Math.cos(d * 0.55), y: f.side.y - d * f.pitch, z: -Math.abs(d) * 0.5, s: f.side.s, tilt: SIDE_TILT + d * 0.16, roll: -dir * d * 0.14 });
   o = blend(o, beside, t);
   const arc = Math.sin(Math.PI * t) * Math.min(f.W * 0.1, 0.9); o.x += dir * Math.sin(t * Math.PI * 1.5) * arc; o.z += Math.cos(t * Math.PI * 1.5) * arc;
-  let yaw = t * TAU - t * d * 0.9;
+  let yaw = t * TAU - t * d * 0.9, turn = t;   // turn: 0 in the burger, 1 beside its text
 
   // 3. spiral down into a whole burger, bottom bun first
   const back = ease((p - 6.1 - (5 - i) * 0.062) / 0.5);
   if (back > 0) {
     o = blend(o, inStack(f.whole, offsets[i]), back);
     const r = Math.sin(Math.PI * back) * Math.min(f.W * 0.17, 1.7), w = (1 - back) * TAU + i * Math.PI;
-    o.x += Math.sin(w) * r; o.z += Math.cos(w) * r; yaw = lerp(yaw, TAU * 2, back);
+    o.x += Math.sin(w) * r; o.z += Math.cos(w) * r; yaw = lerp(yaw, TAU * 2, back); turn *= 1 - back;
   }
 
   // 4. hop into the box
@@ -85,7 +85,7 @@ export function pose(i, p, offsets, f, u = 1) {
     const box = arrived(p, f), [x, y, z] = PACKED, drop = ease((p - 7.5) / 0.36);
     o = blend(o, inBox(box, [x, y + offsets[i] + HOVER * 0.75 * (1 - drop), z]), into); o.z += Math.sin(Math.PI * into) * LEAD; yaw += into * box.yaw;
   }
-  o.yaw = yaw; return o;
+  o.yaw = yaw; o.turn = turn; return o;
 }
 
 // the coffee drifts in beside the whole burger, lifts over the front of the box, then drops straight down into its holder

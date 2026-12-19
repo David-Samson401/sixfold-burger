@@ -4,17 +4,14 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { BOX_BG, HERO_BG, LAYERS } from "./content.js";
-import { boxPose, clamp, cupPose, frame, OPEN, packed, pose } from "./choreography.js";
+import { boxPose, clamp, cupPose, OPEN, packed, pose } from "./choreography.js";
+import { BACKGROUNDS, BURST, clearHeadings, fadeHeadings, lightAt, measureStage, progressAt, WAIT } from "./scroll.js";
 import { frontMark, printed, tableTop } from "./props.js";
 import { backdrop, embers, softboxes, splash, spread, studio } from "./surface.js";
 
 gsap.registerPlugin(ScrollTrigger);
 gsap.ticker.lagSmoothing(0);   // on a slow device, catch up with the scroll instead of falling behind it
 const NAMES = ["BunTop", "Lettuce", "Tomato", "Cheese", "Patty", "BunBottom"];
-const BACKGROUNDS = [HERO_BG, ...LAYERS.map((l) => l.bg), HERO_BG, BOX_BG, BOX_BG];
-const WAIT = 0.5, BURST = 1.7;   // seconds the burger stays whole, and how long it takes to burst open
-
 export default function Burger({ onReady, onFail }) {
   const canvasRef = useRef(null);
 
@@ -54,33 +51,22 @@ export default function Burger({ onReady, onFail }) {
 
     // the scroll position at which each section is centred
     const measure = () => {
-      const vh = window.innerHeight, w = canvas.clientWidth, h = canvas.clientHeight;
+      const w = canvas.clientWidth, h = canvas.clientHeight;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2, Math.sqrt(3.6e6 / (w * h))));   // very large screens draw slightly fewer pixels, to stay smooth
       renderer.setSize(w, h, false);
       camera.aspect = w / h; camera.updateProjectionMatrix();
-      const V = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      const topOf = (el) => el.getBoundingClientRect().top + window.scrollY;
-      const text = document.querySelector(".hero-text");
-      f = frame(V, V * camera.aspect, (topOf(text) + text.offsetHeight) / h, document.querySelector(".layer").offsetHeight / h);
-      stops = [0, ...LAYERS.map((l) => { const el = document.getElementById(l.id); return topOf(el) + el.offsetHeight / 2 - vh / 2; }), topOf(document.getElementById("whole"))];
-      stops.push(stops[7] + vh * 0.85, stops[7] + vh * 1.5);
+      ({ f, stops } = measureStage(w, h, 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
     };
-    const progress = () => {
-      const y = window.scrollY; let k = 0;
-      while (k < stops.length - 2 && y > stops[k + 1]) k++;
-      return k + clamp((y - stops[k]) / (stops[k + 1] - stops[k]));
-    };
+    const progress = () => progressAt(stops);
     measure();
     const trigger = ScrollTrigger.create({ start: 0, end: "max", onRefresh: () => { measure(); toP(progress()); }, onUpdate: () => toP(progress()) });
 
     const started = performance.now();
-    const whole = document.querySelector("#whole h2").style, boxed = document.querySelector(".box-text").style;
     const draw = () => {
       const p = state.p, k = Math.min(8, Math.floor(p)), t = THREE.MathUtils.smoothstep(p - k, 0.15, 0.85), now = (performance.now() - started) / 1000;
       const u = glow.material.uniforms; u.tint.value.copy(tones[k]).lerp(tones[k + 1], t);
-      whole.opacity = clamp((p - 6.6) / 0.2) * clamp((7.22 - p) / 0.14); boxed.opacity = clamp((p - (f.phone ? 7.56 : 7.36)) / 0.16);
-      const side = (n) => (n === 0 ? f.hero.x : n === 7 ? 0 : n > 7 ? f.box.x : (n % 2 ? 1 : -1) * f.side.x) / f.W, high = (n) => (n === 0 ? f.hero.y : n >= 7 ? 0 : f.side.y) / f.V;
-      u.at.value.set(side(k) + (side(k + 1) - side(k)) * t, high(k) + (high(k + 1) - high(k)) * t);
+      fadeHeadings(p, f.phone);
+      u.at.value.set(...lightAt(k, t, f));
       u.size.value.set(canvas.width, canvas.height);
       // the menu slides over the scene; stop drawing once it is covered
       if (!layers.length || document.hidden || window.scrollY > stops[9] + window.innerHeight * 1.35) { last = now; return; }
@@ -157,6 +143,8 @@ export default function Burger({ onReady, onFail }) {
       // the half second starts once the whole burger has really been on screen; arriving part-way down the page skips the opening
       if (state.p > 0.6) opened = -99; else requestAnimationFrame(() => requestAnimationFrame(() => { opened = (performance.now() - started) / 1000; }));
 
+      // development only: lets tools/render-flat.js photograph the scene for the version without 3D
+      if (import.meta.env.DEV) window.__scene = { renderer, scene, camera, layers, offsets, sauce, bits, cup, box, lid, sparks, glow, place, state, stop: () => gsap.ticker.remove(draw) };
       // development only: renders the pictures in public/stills from this same scene
       if (import.meta.env.DEV) window.__still = (what) => {
         renderer.setPixelRatio(1); renderer.setSize(1000, 1000, false); camera.aspect = 1; camera.updateProjectionMatrix(); sparks.visible = glow.visible = false;
@@ -186,7 +174,7 @@ export default function Burger({ onReady, onFail }) {
       window.removeEventListener("pointermove", move); window.removeEventListener("pointerdown", down);
       window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
       page.removeEventListener("pointerleave", leave); canvas.removeEventListener("webglcontextlost", lost);
-      whole.opacity = boxed.opacity = "";
+      clearHeadings();
       scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); for (const k of ["map", "normalMap", "roughnessMap"]) o.material[k]?.dispose(); o.material.dispose(); } });
       for (const o of [sparks, glow]) { scene.remove(o); o.geometry.dispose(); o.material.dispose(); } env.dispose(); pmrem.dispose(); draco.dispose(); renderer.dispose(); renderer.forceContextLoss();   // hand the graphics memory back at once
     };

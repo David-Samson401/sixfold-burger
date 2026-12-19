@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Booking from "./Booking.jsx";
+import Flat from "./Flat.jsx";
 import { CREDIT, HOURS_TEXT, LAYERS, MENU, WHATSAPP } from "./content.js";
 
 // if the 3D code can't be downloaded, even on a second try, the page falls back to pictures instead of going blank
@@ -8,6 +9,9 @@ const load = () => import("./Burger.jsx");
 const Burger = lazy(() => load().catch(() => new Promise((ok) => setTimeout(ok, 1500)).then(load)).catch(() => ({ default: Missing })));
 const query = window.matchMedia("(prefers-reduced-motion: reduce)");
 const watch = (cb) => { query.addEventListener("change", cb); return () => query.removeEventListener("change", cb); };
+
+// some browsers have 3D switched off ("graphics acceleration" in Chrome's settings)
+const has3D = () => { try { const gl = document.createElement("canvas").getContext("webgl2"); gl?.getExtension("WEBGL_lose_context")?.loseContext(); return !!gl; } catch { return false; } };
 
 const Still = ({ id, alt, eager }) => <img className="still" src={`./stills/${id}.webp`} width="1000" height="1000" alt={alt} loading={eager ? "eager" : "lazy"} />;
 
@@ -19,19 +23,22 @@ const showBox = (e) => {
 
 export default function App() {
   const reduced = useSyncExternalStore(watch, () => query.matches);
-  const [failed, setFailed] = useState(false), [ready, setReady] = useState(false), [asked, setAsked] = useState(false), [run, setRun] = useState(0);
+  const [flat, setFlat] = useState(() => !has3D()), [failed, setFailed] = useState(false), [ready, setReady] = useState(false), [asked, setAsked] = useState(false), [run, setRun] = useState(0);
   const drops = useRef([]);
+  // a link such as /#menu arrives before the page is built, so go to its section now
+  useEffect(() => { if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ behavior: "instant" }); }, []);
   const onReady = useCallback(() => setReady(true), []);
-  // browsers sometimes drop the 3D, to save memory or after sleep: start it again, and only give up after three drops in a minute
+  // browsers sometimes drop the 3D, to save memory or after sleep: start it again, and after three drops in a minute switch to the version without 3D
   const onFail = useCallback(() => {
     setReady(false);
     const now = Date.now(); drops.current = [...drops.current.filter((t) => now - t < 60000), now];
-    if (drops.current.length >= 3) { setFailed(true); return; }
+    if (drops.current.length >= 3) { setFlat(true); return; }
     const again = () => { if (document.hidden) document.addEventListener("visibilitychange", again, { once: true }); else setRun((n) => n + 1); };
     setTimeout(again, 600);
   }, []);
-  const play = () => { drops.current = []; setReady(false); setFailed(false); setAsked(true); setRun((n) => n + 1); window.scrollTo({ top: 0, behavior: "instant" }); };
-  const still = failed || (reduced && !asked);   // no 3D: each section shows a rendered picture instead
+  const onFlatFail = useCallback(() => { setReady(false); setFailed(true); }, []);
+  const play = () => { setReady(false); setAsked(true); window.scrollTo({ top: 0, behavior: "instant" }); };
+  const still = failed || (reduced && !asked);   // nothing moves: each section shows a rendered picture instead
 
   return (
     <div className={`site ${still ? "is-still" : "is-live"} ${ready && !still ? "is-ready" : ""}`}>
@@ -41,7 +48,8 @@ export default function App() {
         <nav aria-label="Main"><a href="#menu">Menu</a><a href="#hours">Hours</a><a href="#book">Book</a></nav>
       </header>
       <div className="light" aria-hidden="true" />
-      {!still && <Suspense fallback={null}><Burger key={run} onReady={onReady} onFail={onFail} /></Suspense>}
+      {!still && flat && <Flat onReady={onReady} onFail={onFlatFail} />}
+      {!still && !flat && <Suspense fallback={null}><Burger key={run} onReady={onReady} onFail={onFail} /></Suspense>}
 
       <main>
         <section className="hero" id="top">
@@ -50,7 +58,7 @@ export default function App() {
             <p>Beef, cheddar, tomato and lettuce in a toasted milk bun.{!still && " Scroll to take it apart."}</p>
             <div className="actions">
               <a className="btn" href="#book">Book a table</a>
-              {still && <button className="btn play" type="button" onClick={play}>Play in 3D</button>}
+              {still && !failed && <button className="btn play" type="button" onClick={play}>Play animation</button>}
             </div>
           </div>
           <Still id="open" alt="A burger bursting open: sesame bun, lettuce, tomato, cheddar, beef and bottom bun floating one above the other" eager />
